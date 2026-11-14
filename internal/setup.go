@@ -86,8 +86,9 @@ func TotalSetup(publicHosting bool) {
 
 	// Sheets API
 	LogMessage("Ensuring sheets API...")
-	ensureSheetsAPI(configs)
-	LogMessage("Sheets API confirmed set-up")
+	// ensureSheetsAPI(configs)
+	// LogMessage("Sheets API confirmed set-up")
+	LogMessage("Sheets API skipped for now, reenable later")
 
 	// Sqlite
 	LogMessage("Ensuring sqlite3 driver...")
@@ -142,8 +143,9 @@ func TotalSetup(publicHosting bool) {
 
 	// Event key
 	LogMessage("Ensuring Event key...")
-	configs.EventKey, configs.EventKeyName = ensureEventKey(configs)
-	LogMessagef("Event key validated: %v", configs.EventKey)
+	// configs.EventKey, configs.EventKeyName = ensureEventKey(configs)
+	// LogMessagef("Event key validated: %v", configs.EventKey)
+	LogMessage("Event key ensuring skipped for now, reenable later")
 
 	// Events
 	// LogMessage("Writing all events to file...")
@@ -586,17 +588,17 @@ func ensureScoutDB(configs GeneralConfigs) {
 }
 
 // Checks for credentials.json, required for the sheets API. If it doesn't exist, it will exit the program.
-func ensureSheetsAPI(configs GeneralConfigs) {
-	creds, err := os.ReadFile(filepath.Join("conf", "credentials.json"))
-	if err != nil {
-		LogMessage("It appears there isn't a credentials.json file. Please follow the 'set up your environment' steps here: https://developers.google.com/sheets/api/quickstart/go#set_up_your_environment")
-		LogMessage("Remember to publish your Google Cloud project before you create your tokens so that they don't expire after a few days!")
-		FatalError(err, "Unable to read credentials file")
-	}
+// func ensureSheetsAPI(configs GeneralConfigs) {
+// 	creds, err := os.ReadFile(filepath.Join("conf", "credentials.json"))
+// 	if err != nil {
+// 		LogMessage("It appears there isn't a credentials.json file. Please follow the 'set up your environment' steps here: https://developers.google.com/sheets/api/quickstart/go#set_up_your_environment")
+// 		LogMessage("Remember to publish your Google Cloud project before you create your tokens so that they don't expire after a few days!")
+// 		FatalError(err, "Unable to read credentials file")
+// 	}
 
-	SheetsTokenFile = filepath.Join(configs.RuntimeDirectory, "token.json")
-	SetupSheetsAPI(creds)
-}
+// 	SheetsTokenFile = filepath.Join(configs.RuntimeDirectory, "token.json")
+// 	SetupSheetsAPI(creds)
+// }
 
 // Checks if the passed in domain is valid and matches the IP in the passed in GeneralConfigs. If not, it will recurse until it finally returns a valid one.
 func recursivelyEnsureFunctionalDomain(configs *GeneralConfigs, domain string) string {
@@ -704,7 +706,7 @@ func ensureDatabasesExist(configs GeneralConfigs) {
 
 	if errors.Is(authErr, os.ErrNotExist) || errors.Is(usersErr, os.ErrNotExist) {
 		LogMessage("One or both of your essential databases are missing. If you are a member of our organization on github, run")
-		LogMessage(`git clone https://github.com/TheGreenMachine/GreenScout-Databases.git in this directory. If not, there are functions to generate your own directories in users.go and auth.go !!! THESE DON'T EXIST YET, PLEASE CREATE THEM FUTURE DEVS !!!`)
+		LogMessage(`git clone https://github.com/TheGreenMachine/GreenScout-Databases.git in this directory under the run folder. If not, there are functions to generate your own directories in users.go and auth.go !!! THESE DON'T EXIST YET, PLEASE CREATE THEM FUTURE DEVS !!!`)
 		os.Exit(1)
 	}
 }

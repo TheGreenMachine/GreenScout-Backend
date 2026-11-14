@@ -50,7 +50,7 @@ func main() {
 
 	internal.TotalSetup(publicHosting)
 
-	internal.WriteConditionalFormatting()
+	// internal.WriteConditionalFormatting()
 	if isSetup { // Exit if only in setup mode
 		os.Exit(1)
 	}
@@ -60,7 +60,7 @@ func main() {
 	internal.InitAuthDB()
 	internal.InitUserDB()
 
-	internal.StoreTeams()
+	// internal.StoreTeams()
 
 	// Write all match numbers to the sheet with a 1 minute cooldown to avoid rate limiting
 	if slices.Contains(os.Args, "matches") {
