@@ -31,7 +31,7 @@ func RunServerLoop() {
 		for {
 			select {
 			case <-ticker.C:
-				go iterativeServerCall()
+				// go iterativeServerCall()
 			case <-quit:
 				ticker.Stop()
 				return
@@ -365,7 +365,13 @@ func handleLoginRequest(writer http.ResponseWriter, request *http.Request) {
 
 	if authenticated {
 		uuid, _ := GetUUID(loginRequest.Username, true)
-		cert := GetCertificate(loginRequest.Username, role)
+		cert, certErr := GetCertificate(loginRequest.Username, role)
+		if certErr != nil {
+			LogError(certErr, "Problem getting certificate for "+loginRequest.Username)
+			writer.WriteHeader(http.StatusInternalServerError)
+			httpResponsef(writer, "Problem writing http response to failed login", "Login failed")
+			return
+		}
 
 		http.SetCookie(writer, &http.Cookie{
 			Name:     "uuid",
@@ -1012,6 +1018,10 @@ func getAuthFromCookies(request *http.Request) RequestAuth {
 		auth.Certificate = c.Value
 	} else if err != nil && err != http.ErrNoCookie {
 		LogError(err, "error getting request cookie 'certificate'")
+	}
+
+	if auth.UUID == "" || auth.Certificate == "" {
+		return auth
 	}
 
 	role, ok := VerifyCertificate(auth.Certificate)

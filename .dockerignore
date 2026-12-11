@@ -24,6 +24,9 @@ Thumbs.db
 *.yaml
 *.swp
 
+.git
+.env
+
 .vscode/
 
 conf/

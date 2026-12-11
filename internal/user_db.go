@@ -449,6 +449,10 @@ func GetUUID(username string, createIfNot bool) (string, bool) {
 
 // Converts a uuid to a username
 func UUIDToUser(uuid string) string {
+	if uuid == "" {
+		return ""
+	}
+
 	result := userDB.QueryRow("select username from users where uuid = ?", uuid)
 	var resultStore string
 	err := result.Scan(&resultStore)

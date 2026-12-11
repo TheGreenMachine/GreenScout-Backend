@@ -13,29 +13,22 @@
 # limitations under the License.
 
 # Use the offical golang image to create a binary.
-# This is based on Debian and sets the GOPATH to /go.
-# https://hub.docker.com/_/golang
-FROM golang:1.22-bookworm as builder
+FROM golang:1.22-bookworm AS builder
 
 # Create and change to the app directory.
 WORKDIR /app
 
 # Retrieve application dependencies.
-# This allows the container build to reuse cached dependencies.
-# Expecting to copy go.mod and if present go.sum.
 COPY go.* ./
-COPY vendor vendor/
 
 # Copy local code to the container image.
 COPY . .
 RUN go mod tidy && go mod vendor
 
-# Build the binary.
-RUN go build -v -o gs-backend
+# Build the binary (-buildvcs=false avoids git status errors inside the build).
+RUN go build -buildvcs=false -v -o gs-backend
 
 # Use the official Debian slim image for a lean production container.
-# https://hub.docker.com/_/debian
-# https://docs.docker.com/develop/develop-images/multistage-build/#use-multi-stage-builds
 FROM debian:bookworm-slim
 RUN set -x && (type -p wget >/dev/null || (apt update && apt-get install wget -y)) && \
     mkdir -p -m 755 /etc/apt/keyrings && \

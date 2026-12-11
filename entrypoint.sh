@@ -2,6 +2,6 @@
 
 set -x
 
-MODE="${1:-prod}"
+MODE="${1:-test}" #! was prod
 
-./gs-backend "${MODE}"
+exec ./gs-backend "${MODE}"

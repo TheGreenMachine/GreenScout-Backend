@@ -138,7 +138,7 @@ func TotalSetup(publicHosting bool) {
 
 	// // TBA API key
 	LogMessage("Ensuring TBA API key...")
-	configs.TBAKey = ensureTBAKey(configs)
+	// configs.TBAKey = ensureTBAKey(configs)
 	LogMessagef("TBA key validated: %v", configs.TBAKey)
 
 	// Event key
