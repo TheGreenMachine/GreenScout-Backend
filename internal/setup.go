@@ -86,9 +86,9 @@ func TotalSetup(publicHosting bool) {
 
 	// Sheets API
 	LogMessage("Ensuring sheets API...")
-	// ensureSheetsAPI(configs)
-	// LogMessage("Sheets API confirmed set-up")
-	LogMessage("Sheets API skipped for now, reenable later")
+	ensureSheetsAPI(configs)
+	LogMessage("Sheets API confirmed set-up")
+	// LogMessage("Sheets API skipped for now, reenable later")
 
 	// Sqlite
 	LogMessage("Ensuring sqlite3 driver...")
@@ -176,8 +176,8 @@ func TotalSetup(publicHosting bool) {
 	}
 
 	// Spreadsheet ID
-	// configs.SpreadSheetID = recursivelyEnsureSpreadsheetID(configs.SpreadSheetID)
-	// LogMessagef("Spreadsheet ID %v verified...", configs.SpreadSheetID)
+	configs.SpreadSheetID = ensureSpreadsheetID(configs.SpreadSheetID)
+	LogMessagef("Spreadsheet ID %v verified...", configs.SpreadSheetID)
 
 	// Logging
 	if !configs.LogConfigs.Configured {
@@ -588,17 +588,17 @@ func ensureScoutDB(configs GeneralConfigs) {
 }
 
 // Checks for credentials.json, required for the sheets API. If it doesn't exist, it will exit the program.
-// func ensureSheetsAPI(configs GeneralConfigs) {
-// 	creds, err := os.ReadFile(filepath.Join("conf", "credentials.json"))
-// 	if err != nil {
-// 		LogMessage("It appears there isn't a credentials.json file. Please follow the 'set up your environment' steps here: https://developers.google.com/sheets/api/quickstart/go#set_up_your_environment")
-// 		LogMessage("Remember to publish your Google Cloud project before you create your tokens so that they don't expire after a few days!")
-// 		FatalError(err, "Unable to read credentials file")
-// 	}
+func ensureSheetsAPI(configs GeneralConfigs) {
+	creds, err := os.ReadFile(filepath.Join("conf", "credentials.json"))
+	if err != nil {
+		LogMessage("It appears there isn't a credentials.json file. Please follow the 'set up your environment' steps here: https://developers.google.com/sheets/api/quickstart/go#set_up_your_environment")
+		LogMessage("Remember to publish your Google Cloud project before you create your tokens so that they don't expire after a few days!")
+		FatalError(err, "Unable to read credentials file")
+	}
 
-// 	SheetsTokenFile = filepath.Join(configs.RuntimeDirectory, "token.json")
-// 	SetupSheetsAPI(creds)
-// }
+	SheetsTokenFile = filepath.Join(configs.RuntimeDirectory, "token.json")
+	SetupSheetsAPI(creds)
+}
 
 // Checks if the passed in domain is valid and matches the IP in the passed in GeneralConfigs. If not, it will recurse until it finally returns a valid one.
 func recursivelyEnsureFunctionalDomain(configs *GeneralConfigs, domain string) string {
@@ -678,24 +678,17 @@ func EnsureExternalConnectivity() {
 }
 
 // Validates the spreadshet id entered in is valid. If not, recurses until it can return a valid one.
-func recursivelyEnsureSpreadsheetID(id string) string {
+func ensureSpreadsheetID(id string) string {
+	if id == "" {
+		LogMessage("No spreadsheet ID set in conf/greenscout.config.yaml; sheet writes will fail until one is set.")
+		return ""
+	}
 	if IsSheetValid(id) {
 		SpreadsheetId = id
 		return id
 	}
-
-	if id == "" {
-		LogMessagef("Please enter a google sheets spreadsheet ID (the part in the url in between d/ and /edit ) that the account your token is associated with can edit.")
-	} else {
-		LogMessagef("Google Sheets spreadsheet ID %v is invalid, or you don't have permission to access it. Please enter an id of a spreadsheet that will work. It may be that your access token has expired [delete token.json in the runtime directory]", id)
-	}
-	var newId string
-	_, scanErr := fmt.Scanln(&newId)
-	if scanErr != nil {
-		LogError(scanErr, "Problem scanning spreadsheet ID input")
-	}
-
-	return recursivelyEnsureSpreadsheetID(newId)
+	LogMessagef("Spreadsheet ID %v is invalid or the service account can't access it. Share the sheet with the client_email in credentials.json as Editor, and check the ID and tab names.", id)
+	return ""
 }
 
 // Ensures that the databases auth.db and users.db exist. If not, it will exit the program.

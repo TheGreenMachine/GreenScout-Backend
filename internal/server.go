@@ -31,7 +31,7 @@ func RunServerLoop() {
 		for {
 			select {
 			case <-ticker.C:
-				// go iterativeServerCall()
+				go iterativeServerCall()
 			case <-quit:
 				ticker.Stop()
 				return

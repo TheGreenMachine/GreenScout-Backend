@@ -30,6 +30,7 @@ Thumbs.db
 .vscode/
 
 conf/
+conf/credentials.json
 logs/
 run/
 GreenScout-Databases/

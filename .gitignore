@@ -26,6 +26,7 @@ logs/
 run/certs/
 run/teams/
 GreenScout-Databases/
+conf/credentials.json
 
 *.pem
 *.yaml

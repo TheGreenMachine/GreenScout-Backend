@@ -4,89 +4,16 @@ package internal
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"math"
-	"net/http"
-	"os"
 
-	"golang.org/x/oauth2"
-	"golang.org/x/oauth2/google"
 	"google.golang.org/api/option"
 	"google.golang.org/api/sheets/v4"
 	yaml "sigs.k8s.io/yaml/goyaml.v2"
 )
 
-var useLocalAuth bool = false
-
-func UseLocalAuth(val bool) {
-	useLocalAuth = val
-}
-
-// Early methods (setup) are from google's quickstart, so I didn't change much about them
-
-// Retrieve a token, saves the token, then returns the generated client.
-func getClient(config *oauth2.Config) *http.Client {
-	// The file token.json stores the user's access and refresh tokens, and is
-	// created automatically when the authorization flow completes for the first
-	// time.
-	tokFile := SheetsTokenFile
-	tok, err := tokenFromFile(tokFile)
-	if err != nil {
-		client, _ := google.DefaultClient(context.Background(), sheets.SpreadsheetsScope)
-		if client != nil {
-			return client
-		}
-
-		tok = getTokenFromWeb(config)
-		saveToken(tokFile, tok)
-	}
-	return config.Client(context.Background(), tok)
-}
-
-// Request a token from the web, then returns the retrieved token.
-func getTokenFromWeb(config *oauth2.Config) *oauth2.Token {
-	authURL := config.AuthCodeURL("state-token", oauth2.AccessTypeOffline)
-	LogMessagef("Go to the following link in your browser then type the "+
-		"authorization code: \n%v\n", authURL)
-
-	var authCode string
-	if _, err := fmt.Scan(&authCode); err != nil {
-		FatalError(err, "Unable to read authorization code: ")
-	}
-
-	tok, err := config.Exchange(context.TODO(), authCode)
-	if err != nil {
-		FatalError(err, "Unable to retrieve token from web: ")
-	}
-	return tok
-}
-
-// Retrieves a token from a local file.
-func tokenFromFile(file string) (*oauth2.Token, error) {
-	f, err := os.Open(file)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	tok := &oauth2.Token{}
-	err = json.NewDecoder(f).Decode(tok)
-	return tok, err
-}
-
-// Saves a token to a file path.
-func saveToken(path string, token *oauth2.Token) {
-	LogMessagef("Saving credential file to: %s\n", path)
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
-	if err != nil {
-		FatalError(err, "Unable to cache oauth token: ")
-	}
-	defer f.Close()
-	encodeErr := json.NewEncoder(f).Encode(token)
-	if encodeErr != nil {
-		FatalError(encodeErr, "Unable to encode token to file")
-	}
-}
+// Kept so existing callers still compile; service accounts don't need it.
+func UseLocalAuth(val bool) {}
 
 // The spreadsheet ID, held in memory
 var SpreadsheetId string
@@ -94,29 +21,17 @@ var SpreadsheetId string
 // The service (api instance), held in memory
 var Srv *sheets.Service
 
-// Sets up the sheets API based on the credentials.json and token.json
+// Sets up the sheets API using a service account key (credentials.json contents).
 func SetupSheetsAPI(creds []byte) {
 	ctx := context.Background()
 
-	var client *http.Client
 	var err error
-
-	if useLocalAuth {
-		config, err := google.ConfigFromJSON(creds, "https://www.googleapis.com/auth/spreadsheets")
-		if err != nil {
-			FatalError(err, "Unable to parse client secret file to config: %v")
-		}
-		client = getClient(config)
-	} else {
-		client, err = google.DefaultClient(context.Background(), sheets.SpreadsheetsScope)
-		if err != nil {
-			FatalError(err, "Unable to parse client secret file to config: %v")
-		}
-	}
-
-	Srv, err = sheets.NewService(ctx, option.WithHTTPClient(client))
+	Srv, err = sheets.NewService(ctx,
+		option.WithCredentialsJSON(creds),
+		option.WithScopes(sheets.SpreadsheetsScope),
+	)
 	if err != nil {
-		FatalError(err, "Unable to retrieve Sheets client: %v")
+		FatalError(err, "Unable to retrieve Sheets client: ")
 	}
 	LogMessagef("Client retrieved for: %v", Srv.BasePath)
 
